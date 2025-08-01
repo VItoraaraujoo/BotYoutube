@@ -1,0 +1,63 @@
+from selenium import webdriver
+from selenium.webdriver.common.by import By
+from selenium.webdriver.chrome.service import Service
+import threading
+import time
+import os
+
+# CONFIGURAÇÕES
+URL_VIDEO = "https://www.youtube.com/watch?v=EXEMPLO"  # Troque pelo link do vídeo
+TEMPO_ASSISTINDO = 65  # Tempo de visualização (em segundos)
+JANELAS_POR_RODADA = 4  # Quantas janelas vão abrir ao mesmo tempo
+QUANTAS_RODADAS = 2  # Quantas vezes vai repetir o processo
+
+# Caminho para o chromedriver (ou deixe vazio se estiver no PATH)
+CAMINHO_CHROMEDRIVER = os.path.join(os.getcwd(), "chromedriver.exe")
+
+# Função que abre e assiste o vídeo
+def assistir_video(id_janela):
+    try:
+        options = webdriver.ChromeOptions()
+        options.add_argument("--mute-audio")
+        options.add_argument("--disable-infobars")
+        options.add_argument("--start-maximized")
+        options.add_argument("--disable-notifications")
+
+        driver = webdriver.Chrome(service=Service(CAMINHO_CHROMEDRIVER), options=options)
+        driver.get(URL_VIDEO)
+
+        time.sleep(5)  # Espera o YouTube carregar
+
+        # Pressiona a tecla "k" para dar play
+        driver.find_element(By.TAG_NAME, 'body').send_keys("k")
+
+        print(f"[{id_janela}] ▶️ Assistindo vídeo por {TEMPO_ASSISTINDO} segundos...")
+        time.sleep(TEMPO_ASSISTINDO)
+
+    except Exception as e:
+        print(f"[{id_janela}] ⚠️ Erro: {e}")
+    finally:
+        driver.quit()
+        print(f"[{id_janela}] ❌ Janela encerrada.")
+
+# Função que coordena cada rodada de visualização
+def executar_rodada(num_rodada):
+    print(f"\n🔁 Rodada {num_rodada + 1}/{QUANTAS_RODADAS}")
+    threads = []
+
+    for i in range(JANELAS_POR_RODADA):
+        t = threading.Thread(target=assistir_video, args=(f"Janela {i + 1}",))
+        threads.append(t)
+        t.start()
+        time.sleep(1.5)  # Pequeno intervalo entre janelas
+
+    for t in threads:
+        t.join()
+
+    print(f"✅ Rodada {num_rodada + 1} finalizada.")
+
+# Executa todas as rodadas
+if __name__ == "__main__":
+    for rodada in range(QUANTAS_RODADAS):
+        executar_rodada(rodada)
+        time.sleep(10)  # Intervalo entre rodadas
